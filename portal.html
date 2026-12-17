@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Client Portal: Photos &amp; Wash Schedules | KindTech</title>
+  <meta name="description" content="Sign in to your KindTech Client Portal to view upcoming wash dates, before-and-after drone photos, and regular customer loyalty discounts in Waikato.">
+  <link rel="canonical" href="https://drone.kindtech.nz/portal.html">
+  <meta property="og:title" content="Client Portal: Photos &amp; Wash Schedules | KindTech">
+  <meta property="og:description" content="Sign in to view your upcoming exterior cleaning visits, aerial photo reports, and loyalty discounts.">
+  <meta property="og:image" content="https://drone.kindtech.nz/images/waikato-drone-banner-dark.jpg">
+  <meta property="og:url" content="https://drone.kindtech.nz/portal.html">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css?v=19">
+  <style>
+    .portal-shell { max-width: 440px; margin: 0 auto; }
+    .status-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .pill-scheduled { background: #dbeafe; color: #1d4ed8; }
+    .pill-progress { background: #fef3c7; color: #b45309; }
+    .pill-completed { background: #e0f2fe; color: #0284c7; }
+    .pill-pending { background: #f1f5f9; color: #475569; }
+    .photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    .photo-box { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; }
+    .photo-box img { width: 100%; height: 170px; object-fit: cover; display: block; cursor: pointer; }
+    .photo-box .cap { padding: 8px 10px; font-size: 12.5px; color: var(--ink-muted); }
+    .photo-placeholder { padding: 14px; font-size: 13px; border-radius: 6px; }
+    .lightbox { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.88); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 88vh; border-radius: 10px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+    .portal-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    @media (max-width: 640px) { .photo-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand"><img src="images/logo-mark.png" alt="Waikato Drone Waterblasting logo" width="48" height="48" class="brand-logo"><div class="brand-text"><span class="brand-name">KindTech</span><span class="brand-sub">Exterior &amp; Drone Cleaning</span></div></a>
+      <ul class="nav-links">
+        <li><a href="/">Home</a></li>
+        <li><a href="/#services">Services</a></li>
+        <li><a href="why-kindtech.html">Why KindTech</a></li>
+        <li><a href="pricing.html">Pricing</a></li>
+        <li><a href="blog.html">Blog</a></li>
+        <li><a href="portal.html" class="active">Client Portal</a></li>
+      </ul>
+      <div class="header-actions">
+        <a href="tel:02102278755" class="phone-link">021 022 78755</a>
+        <a href="/#quote" class="btn btn-primary">Free Quote</a>
+        <button class="mobile-toggle" aria-label="Toggle Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Login View -->
+    <section id="login-view" class="section section-soft" style="min-height:72vh;">
+      <div class="container">
+        <div class="portal-shell">
+          <div class="card">
+            <img src="images/logo-mark.png" alt="Waikato Drone Waterblasting" width="72" height="72" class="auth-logo">
+            <h1 style="font-size:1.75rem; margin-bottom:8px; text-align:center;">Client Portal Sign In</h1>
+            <p style="font-size:14.5px; color:var(--ink-muted); margin-bottom:20px;">Sign in to view your upcoming cleaning schedule, loyalty discount, and before-and-after photo reports.</p>
+            <form id="portal-login-form">
+              <div class="form-group">
+                <label for="login-email">Email Address</label>
+                <input type="email" id="login-email" required autocomplete="email" placeholder="you@example.co.nz">
+              </div>
+              <div class="form-group">
+                <label for="login-password">Password</label>
+                <input type="password" id="login-password" required autocomplete="current-password" placeholder="Enter your password">
+              </div>
+              <button type="submit" id="login-btn" class="btn btn-primary" style="width:100%;">Sign In to Portal</button>
+              <p id="login-error" style="color:#b91c1c; font-size:13.5px; font-weight:600; margin-top:10px; display:none;"></p>
+            </form>
+            <p style="font-size:13px; color:var(--ink-light); margin:18px 0 0; border-top:1px solid var(--border); padding-top:14px;">
+              Need a regular customer account or forgot your password? Call us on <a href="tel:02102278755" style="color:var(--primary); font-weight:600;">021 022 78755</a>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Authenticated Dashboard View -->
+    <section id="dashboard-view" class="section section-soft" style="display:none; min-height:72vh;">
+      <div class="container">
+        <div class="card" style="margin-bottom:24px; background:var(--bg-tint); border-color:#7dd3fc;">
+          <div class="portal-topbar">
+            <div>
+              <span id="cust-loyalty" class="eyebrow">Regular Customer</span>
+              <h2 id="cust-name" style="font-size:1.75rem; margin:4px 0 6px;"></h2>
+              <p id="cust-prop" style="margin:0 0 4px; font-weight:600; color:var(--ink);"></p>
+              <p id="cust-plan" style="margin:0; font-size:14.5px; color:var(--ink-muted);"></p>
+            </div>
+            <button type="button" id="logout-btn" class="btn btn-outline" style="background:#fff;">Sign Out</button>
+          </div>
+          <div id="live-stream-box" style="margin-top:16px; padding:14px 16px; background:#fff; border:1.5px solid #cbd5e1; border-radius:10px;">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+              <div>
+                <strong id="live-stream-title" style="color:var(--ink); display:block; font-size:15px;">Free Wash Live Streaming (Coming Soon)</strong>
+                <span style="font-size:13px; color:var(--ink-muted);">Watch your clean live at no extra charge &bull; Availability &amp; quality depend on on-site mobile coverage.</span>
+              </div>
+              <a id="live-stream-link" href="#" target="_blank" rel="noopener" class="btn btn-primary" style="display:none; background:#dc2626;">Watch Wash Live →</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="align-items:start;">
+          <!-- Left: Schedule + Reschedule Form -->
+          <div style="display:grid; gap:24px;">
+            <div class="card">
+              <h3>Upcoming &amp; Past Schedule</h3>
+              <p style="font-size:14px; margin-bottom:14px;">Next scheduled visit: </p>
+              <div id="cust-schedule" style="display:grid; gap:10px;"></div>
+            </div>
+
+            <div class="card" style="background:var(--bg-tint); border-color:#7dd3fc;">
+              <span class="eyebrow" style="align-self:flex-start;">Save More With a Wash Plan</span>
+              <h3>Upgrade Plan or Pay in Advance (+10% Extra Off)</h3>
+              <p style="font-size:14px; margin-bottom:14px;">Switch to a Seasonal (4 visits/yr, 10% off), Bi-Monthly (6 visits/yr, 15% off), or Monthly VIP (12 visits/yr, 20% off) wash plan, or prepay your schedule in advance to receive an <strong>extra 10% discount</strong>.</p>
+              <form id="plan-upgrade-form">
+                <div class="form-group">
+                  <label for="up-plan">Choose Wash Plan</label>
+                  <select id="up-plan">
+                    <option value="Seasonal Home Care Plan (4 Visits/Yr, 10% off)">Seasonal Home Care (4 Visits/Yr, 10% Off)</option>
+                    <option value="Bi-Monthly Complete Care (6 Visits/Yr, 15% off)" selected>Bi-Monthly Complete Care (6 Visits/Yr, 15% Off)</option>
+                    <option value="Monthly Prestige/Commercial VIP (12 Visits/Yr, 20% off)">Monthly Prestige / Commercial VIP (12 Visits/Yr, 20% Off)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="svc-option" style="background:#fff;">
+                    <input type="checkbox" id="up-prepay" checked>
+                    <span><strong>Pay in Advance (+10% Extra Prepay Discount)</strong></span>
+                  </label>
+                </div>
+                <button type="submit" id="up-btn" class="btn btn-primary" style="width:100%;">Request Wash Plan / Prepay Invoice</button>
+                <p id="up-status" class="form-status" aria-live="polite"></p>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3>Request a Reschedule or Extra Clean</h3>
+              <p style="font-size:14px; margin-bottom:14px;">Need to move your date or add Wizard Window Cleaner / roof treatment? Send a quick note to our team.</p>
+              <form id="reschedule-form">
+                <div class="form-group">
+                  <label for="req-date">Preferred Date</label>
+                  <input type="text" id="req-date" placeholder="e.g. Friday 20 May or next week morning">
+                </div>
+                <div class="form-group">
+                  <label for="req-note">Message / Extra Services</label>
+                  <textarea id="req-note" style="min-height:80px;" placeholder="e.g. Please also include driveway clean and exterior windows"></textarea>
+                </div>
+                <button type="submit" id="req-btn" class="btn btn-primary" style="width:100%;">Send Request to KindTech</button>
+                <p id="req-status" class="form-status" aria-live="polite"></p>
+              </form>
+              <div id="cust-requests" style="margin-top:16px; display:grid; gap:8px;"></div>
+            </div>
+          </div>
+
+          <!-- Right: Before & After Photo Reports -->
+          <div class="card">
+            <h3>Before &amp; After Photo Reports</h3>
+            <p style="font-size:14px; margin-bottom:14px;">Tap any photo to enlarge. All aerial inspections and before/after proofs are saved here for your records.</p>
+            <div id="cust-reports" style="display:grid; gap:16px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Full size report photo" onclick="if(event.target===this) closeLightbox()">
+    <button type="button" onclick="closeLightbox()" aria-label="Close photo preview" style="position:fixed; top:16px; right:16px; min-width:44px; min-height:44px; border-radius:999px; border:1.5px solid rgba(255,255,255,0.45); background:rgba(7,36,72,0.85); color:#fff; font-size:20px; font-weight:700;">&times;</button>
+    <img id="lightbox-img" alt="Full size report photo" hidden>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <span class="footer-mini-brand"><img src="images/logo-mark.png" alt="" width="28" height="28" class="footer-mini-logo" loading="lazy">&copy; 2026 KindTech Limited.</span>
+      <span><a href="/" style="color:#94a3b8;">Waikato Drone Waterblasting</a> &bull; drone.kindtech.nz</span>
+    </div>
+  </footer>
+
+  <script>
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+    document.querySelector('.mobile-toggle')?.addEventListener('click', () => {
+      document.querySelector('.nav-links')?.classList.toggle('open');
+    });
+
+    const openLightbox = (src) => {
+      const img = document.getElementById('lightbox-img');
+      img.src = src;
+      img.hidden = false;
+      document.getElementById('lightbox').classList.add('open');
+    };
+
+    const closeLightbox = () => {
+      const lb = document.getElementById('lightbox');
+      const img = document.getElementById('lightbox-img');
+      lb.classList.remove('open');
+      img.hidden = true;
+      img.removeAttribute('src');
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeLightbox();
+    });
+
+    const statusClass = (st) => {
+      const s = String(st || '').toLowerCase();
+      if (s.includes('complete')) return 'pill-completed';
+      if (s.includes('progress')) return 'pill-progress';
+      if (s.includes('sched') || s.includes('confirm')) return 'pill-scheduled';
+      return 'pill-pending';
+    };
+
+    const renderDashboard = (cust, requests = []) => {
+      document.getElementById('login-view').style.display = 'none';
+      document.getElementById('dashboard-view').style.display = 'block';
+
+      const disc = Number(cust.loyaltyDiscount || 0);
+      const billing = cust.billingType || 'Pay per Visit';
+      document.getElementById('cust-loyalty').textContent = disc > 0
+        ? `Regular Customer Loyalty: ${disc}% Discount Active • ${billing}`
+        : `KindTech Regular Customer • ${billing}`;
+      document.getElementById('cust-name').textContent = cust.name;
+      document.getElementById('cust-prop').textContent = 'Property: ' + cust.property;
+      document.getElementById('cust-plan').textContent = 'Plan: ' + (cust.plan || 'Custom Maintenance');
+      document.getElementById('cust-next-visit').textContent = cust.nextVisit || 'To be confirmed';
+
+      const lsBox = document.getElementById('live-stream-box');
+      const lsTitle = document.getElementById('live-stream-title');
+      const lsLink = document.getElementById('live-stream-link');
+      if (cust.liveStreamUrl && lsBox && lsLink && lsTitle) {
+        lsLink.href = cust.liveStreamUrl;
+        lsLink.style.display = 'inline-flex';
+        lsTitle.textContent = 'Complimentary Wash Live Stream Ready';
+        lsTitle.style.color = '#b91c1c';
+        lsBox.style.borderColor = '#fca5a5';
+      } else if (lsBox && lsLink && lsTitle) {
+        lsLink.style.display = 'none';
+        lsTitle.textContent = 'Free Wash Live Streaming (Coming Soon)';
+        lsTitle.style.color = 'var(--ink)';
+        lsBox.style.borderColor = '#cbd5e1';
+      }
+
+      const schedEl = document.getElementById('cust-schedule');
+      if (!cust.schedule || cust.schedule.length === 0) {
+        schedEl.innerHTML = '<p style="font-size:14px; color:var(--ink-muted);">No scheduled visits listed yet. Use the form below to request a booking.</p>';
+      } else {
+        schedEl.innerHTML = cust.schedule.map(s => `
+          <div style="padding:12px; border:1px solid var(--border); border-radius:8px; background:var(--bg-soft);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+              <strong style="font-size:14px;">${esc(s.date)}${s.time ? ' • ' + esc(s.time) : ''}</strong>
+              <span class="status-pill ${statusClass(s.status)}">${esc(s.status)}</span>
+            </div>
+            <div style="font-size:14.5px; color:var(--ink);">${esc(s.service)}</div>
+          </div>
+        `).join('');
+      }
+
+      const repEl = document.getElementById('cust-reports');
+      if (!cust.reports || cust.reports.length === 0) {
+        repEl.innerHTML = '<p style="font-size:14px; color:var(--ink-muted);">Your before &amp; after photo reports will appear here after your next clean.</p>';
+      } else {
+        repEl.innerHTML = cust.reports.map(r => `
+          <div style="padding:16px; border:1px solid var(--border); border-radius:10px; background:var(--bg-soft);">
+            <span class="eyebrow" style="margin-bottom:8px;">${esc(r.date)}</span>
+            <h4 style="margin:0 0 6px; font-size:16px;">${esc(r.title)}</h4>
+            <p style="font-size:14px; color:var(--ink-muted); margin-bottom:10px;">${esc(r.notes)}</p>
+            <div class="photo-grid">
+              ${r.beforeImage
+                ? `<div class="photo-box"><img src="${esc(r.beforeImage)}" alt="Before photo" onclick="openLightbox('${esc(r.beforeImage)}')"><div class="cap"><strong>Before:</strong> ${esc(r.beforeCaption || 'Before clean')}</div></div>`
+                : `<div class="photo-placeholder" style="background:#fee2e2; color:#7f1d1d;">Before: ${esc(r.beforeCaption || 'Before photo pending')}</div>`
+              }
+              ${r.afterImage
+                ? `<div class="photo-box"><img src="${esc(r.afterImage)}" alt="After photo" onclick="openLightbox('${esc(r.afterImage)}')"><div class="cap"><strong>After:</strong> ${esc(r.afterCaption || 'After clean')}</div></div>`
+                : `<div class="photo-placeholder" style="background:#e0f2fe; color:#0284c7;">✓ ${esc(r.afterCaption || 'After photo pending')}</div>`
+              }
+            </div>
+            ${r.videoUrl ? `<a href="${esc(r.videoUrl)}" target="_blank" rel="noopener" class="btn btn-outline" style="margin-top:12px; font-size:13.5px; padding:8px 14px; background:#fff;">▶ Watch Drone Video Report</a>` : ''}
+          </div>
+        `).join('');
+      }
+
+      const reqsEl = document.getElementById('cust-requests');
+      if (requests.length > 0) {
+        reqsEl.innerHTML = '<strong style="font-size:13px; color:var(--ink-light);">Your Recent Requests</strong>' + requests.slice(0, 5).map(r => `
+          <div style="padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:13.5px; background:var(--bg-soft);">
+            <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
+              <strong>${esc(r.preferredDate || 'General Request')}</strong>
+              <span class="status-pill ${statusClass(r.status)}">${esc(r.status)}</span>
+            </div>
+            <div style="color:var(--ink-muted);">${esc(r.note)}</div>
+          </div>
+        `).join('');
+      } else {
+        reqsEl.innerHTML = '';
+      }
+    };
+
+    const checkSession = async () => {
+      try {
+        const res = await fetch('portal-api.php?action=me', { credentials: 'same-origin' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.ok && data.customer) {
+            renderDashboard(data.customer, data.requests || []);
+            return;
+          }
+        }
+      } catch {}
+      document.getElementById('login-view').style.display = 'block';
+      document.getElementById('dashboard-view').style.display = 'none';
+    };
+
+    document.getElementById('portal-login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('login-error');
+      const btn = document.getElementById('login-btn');
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+
+      try {
+        const res = await fetch('portal-api.php?action=login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('login-email').value.trim(),
+            password: document.getElementById('login-password').value
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          document.getElementById('login-password').value = '';
+          await checkSession();
+        } else {
+          errEl.textContent = data.error || 'Invalid login details.';
+          errEl.style.display = 'block';
+        }
+      } catch {
+        errEl.textContent = 'Connection error. Please try again.';
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In to Portal';
+      }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await fetch('portal-api.php?action=logout', { method: 'POST', credentials: 'same-origin' });
+      document.getElementById('dashboard-view').style.display = 'none';
+      document.getElementById('login-view').style.display = 'block';
+    });
+
+    document.getElementById('plan-upgrade-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('up-btn');
+      const st = document.getElementById('up-status');
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+      st.textContent = '';
+
+      const planName = document.getElementById('up-plan').value;
+      const isPrepay = document.getElementById('up-prepay').checked;
+      try {
+        const res = await fetch('portal-api.php?action=reschedule', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            preferredDate: `Wash Plan Request: ${planName}`,
+            note: isPrepay
+              ? `Requested ${planName} with PAY IN ADVANCE (+10% extra prepay discount). Please send advance invoice.`
+              : `Requested ${planName} (Pay per Visit).`
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          st.textContent = isPrepay
+            ? 'Prepay Wash Plan request sent! We will email your discounted advance invoice shortly.'
+            : 'Wash Plan request sent! Our team will confirm your updated schedule shortly.';
+          await checkSession();
+        } else {
+          st.textContent = data.error || 'Could not send request.';
+        }
+      } catch {
+        st.textContent = 'Network error. Please call 021 022 78755.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Request Wash Plan / Prepay Invoice';
+      }
+    });
+
+    document.getElementById('reschedule-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('req-btn');
+      const st = document.getElementById('req-status');
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+      st.textContent = '';
+
+      try {
+        const res = await fetch('portal-api.php?action=reschedule', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            preferredDate: document.getElementById('req-date').value.trim(),
+            note: document.getElementById('req-note').value.trim()
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          st.textContent = 'Request sent! Our Waikato team has been notified and will confirm shortly.';
+          e.target.reset();
+          await checkSession();
+        } else {
+          st.textContent = data.error || 'Could not send request.';
+        }
+      } catch {
+        st.textContent = 'Network error. Please call 021 022 78755.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send Request to KindTech';
+      }
+    });
+
+    checkSession();
+  </script>
+</body>
+</html>

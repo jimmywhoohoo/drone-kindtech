@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KindTech Staff Admin: Schedules &amp; Photo Reports</title>
+  <meta name="description" content="Internal KindTech Exterior &amp; Drone staff administration portal for managing customer schedules, quotes, and photo reports.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="canonical" href="https://drone.kindtech.nz/admin.html">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css?v=19">
+  <style>
+    .admin-shell { max-width: 440px; margin: 0 auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .kpi-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+    .kpi-card span { display: block; font-size: 13px; color: var(--ink-light); font-weight: 600; }
+    .kpi-card strong { font-size: 1.75rem; color: var(--ink); line-height: 1.2; }
+    .tab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+    .tab-btn { padding: 10px 16px; border-radius: 8px; border: 1.5px solid var(--border); background: #fff; font-weight: 600; font-size: 14px; cursor: pointer; color: var(--ink-muted); }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .cust-item { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+    .cust-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 12px; }
+    .mini-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 6px; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+    .btn-danger:hover { background: #fecaca; }
+    .sub-box { background: var(--bg-soft); border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-top: 12px; }
+    .quote-pre { white-space: pre-wrap; font-family: inherit; font-size: 13.5px; color: var(--ink-muted); background: var(--bg-soft); padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin: 10px 0; }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--navy); color: #fff; padding: 12px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 300; display: none; }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 200; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+    .modal-bg.open { display: flex; }
+    .modal-card { background: #fff; border-radius: var(--radius); padding: 24px; width: 100%; max-width: 540px; max-height: 92vh; overflow-y: auto; }
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand"><img src="images/logo-mark.png" alt="Waikato Drone Waterblasting logo" width="48" height="48" class="brand-logo"><div class="brand-text"><span class="brand-name">KindTech Admin</span><span class="brand-sub">drone.kindtech.nz</span></div></a>
+      <div class="header-actions">
+        <a href="portal.html" class="btn btn-outline btn-sm">Client Portal</a>
+        <button type="button" id="admin-logout-btn" class="btn btn-outline btn-sm" style="display:none;">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Admin Login -->
+    <section id="admin-login-view" class="section section-soft" style="min-height:75vh;">
+      <div class="container">
+        <div class="admin-shell">
+          <div class="card">
+            <img src="images/logo-mark.png" alt="Waikato Drone Waterblasting" width="72" height="72" class="auth-logo">
+            <h1 style="font-size:1.75rem; margin-bottom:8px; text-align:center;">Admin Panel Sign In</h1>
+            <p style="font-size:14px; color:var(--ink-muted); margin-bottom:18px;">Manage regular customer logins, schedules, before &amp; after photo reports, quotes, and blog posts.</p>
+            <form id="admin-login-form">
+              <div class="form-group">
+                <label for="admin-email">Admin Email</label>
+                <!--email_off--><input type="email" id="admin-email" required value="drone@kindtech.nz"><!--/email_off-->
+              </div>
+              <div class="form-group">
+                <label for="admin-password">Admin Password</label>
+                <input type="password" id="admin-password" required placeholder="Enter admin password">
+              </div>
+              <button type="submit" id="admin-login-btn" class="btn btn-primary" style="width:100%;">Sign In to Admin Panel</button>
+              <p id="admin-login-error" style="color:#b91c1c; font-size:13.5px; font-weight:600; margin-top:10px; display:none;"></p>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Admin Dashboard -->
+    <section id="admin-dashboard-view" class="section section-soft" style="display:none; padding-top:32px; min-height:78vh;">
+      <div class="container">
+        <div class="kpi-grid">
+          <div class="kpi-card"><span>Regular Customers</span><strong id="kpi-customers">0</strong></div>
+          <div class="kpi-card"><span>Scheduled Visits</span><strong id="kpi-visits">0</strong></div>
+          <div class="kpi-card"><span>Photo Reports</span><strong id="kpi-reports">0</strong></div>
+          <div class="kpi-card"><span>Quotes &amp; Requests</span><strong id="kpi-inbox">0</strong></div>
+        </div>
+
+        <div class="tab-bar">
+          <button type="button" class="tab-btn active" data-tab="tab-customers">Customers &amp; Reports</button>
+          <button type="button" class="tab-btn" data-tab="tab-inbox">Quotes &amp; Reschedules</button>
+          <button type="button" class="tab-btn" data-tab="tab-calc">Staff Quote Calculator</button>
+          <button type="button" class="tab-btn" data-tab="tab-blog">Blog &amp; Settings</button>
+        </div>
+
+        <!-- TAB 1: Customers -->
+        <div id="tab-customers" class="tab-panel active">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+            <h2 style="margin:0; font-size:1.4rem;">Customer Accounts</h2>
+            <button type="button" class="btn btn-primary" onclick="openCustomerModal()">+ Add New Customer</button>
+          </div>
+          <div id="customers-list"></div>
+        </div>
+
+        <!-- TAB 2: Quotes & Reschedule Inbox -->
+        <div id="tab-inbox" class="tab-panel">
+          <div class="grid-2" style="align-items:start;">
+            <div>
+              <h2 style="font-size:1.35rem; margin-bottom:14px;">Website Quote Requests</h2>
+              <div id="quotes-list"></div>
+            </div>
+            <div>
+              <h2 style="font-size:1.35rem; margin-bottom:14px;">Client Portal Reschedule Requests</h2>
+              <div id="requests-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: Staff Internal Quote Calculator ($250/hr standard, $150/hr if >$55k upfront + $150/hr partner) -->
+        <div id="tab-calc" class="tab-panel">
+          <div class="card" style="max-width:640px;">
+            <span class="eyebrow" style="align-self:flex-start;">Internal Staff Only</span>
+            <h3>KindTech Pricing &amp; $55k+ Enterprise Calculator</h3>
+            <p style="font-size:14px; color:var(--ink-muted); margin-bottom:16px;">Standard Drone: <strong>$250/hr</strong> &bull; Partner: <strong>$150/hr</strong> &bull; <strong>&gt;$55k Upfront: $150/hr</strong> &bull; <strong>Public Holiday / Urgent: 2× Rate</strong></p>
+            <div class="grid-2" style="gap:12px;">
+              <div class="form-group"><label>Drone Hours (per visit)</label><input type="text" id="calc-drone-hrs" value="4"></div>
+              <div class="form-group"><label>Partner / Window Hours (per visit)</label><input type="text" id="calc-partner-hrs" value="0"></div>
+            </div>
+            <div class="grid-2" style="gap:12px;">
+              <div class="form-group"><label>Visits Included (e.g. 1, 2, 4, or multi-site)</label><input type="text" id="calc-visits" value="1"></div>
+              <div class="form-group">
+                <label>Wash Plan Discount</label>
+                <select id="calc-plan-disc">
+                  <option value="0">One-Off (0% off)</option>
+                  <option value="10">Seasonal 4 Visits/Yr (10% off)</option>
+                  <option value="15">Bi-Monthly 6 Visits/Yr (15% off)</option>
+                  <option value="20">Monthly VIP 12 Visits/Yr (20% off)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="svc-option">
+                <input type="checkbox" id="calc-upfront">
+                <span><strong>Client Paying Upfront</strong> (Applies +10% prepay discount &amp; triggers <strong>$150/hr labour rate</strong> if quote exceeds <strong>$55,000</strong>)</span>
+              </label>
+            </div>
+            <div class="form-group">
+              <label class="svc-option">
+                <input type="checkbox" id="calc-urgent">
+                <span><strong>Public Holiday / Urgent Job (2× Rate):</strong> Doubles labour rates for urgent or public holiday callouts</span>
+              </label>
+            </div>
+            <div id="calc-output" style="padding:16px; border-radius:8px; background:var(--bg-tint); border:1.5px solid #7dd3fc; margin-top:12px;"></div>
+          </div>
+        </div>
+
+        <!-- TAB 4: Blog Publisher & Admin Password -->
+        <div id="tab-blog" class="tab-panel">
+          <div class="grid-2" style="align-items:start;">
+            <div class="card">
+              <h3>Quick Blog Publisher</h3>
+              <p style="font-size:14px; margin-bottom:14px;">Publish a new post straight to <strong>drone.kindtech.nz/blog.html</strong>.</p>
+              <form id="blog-form">
+                <div class="form-group">
+                  <label for="blog-title">Post Title</label>
+                  <input type="text" id="blog-title" required placeholder="e.g. Why Cambridge Homes Need Soft Washing Before Winter">
+                </div>
+                <div class="form-group">
+                  <label for="blog-summary">Short Summary</label>
+                  <input type="text" id="blog-summary" placeholder="1-sentence overview for SEO">
+                </div>
+                <div class="form-group">
+                  <label for="blog-content">Full Article</label>
+                  <textarea id="blog-content" required placeholder="Write the post body here..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Publish to Blog</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3>Change Admin Password</h3>
+              <p style="font-size:14px; margin-bottom:14px;">Signed in as <strong id="admin-email-display">drone@kindtech.nz</strong>.</p>
+              <form id="pass-form">
+                <div class="form-group">
+                  <label for="cur-pass">Current Password</label>
+                  <input type="password" id="cur-pass" required>
+                </div>
+                <div class="form-group">
+                  <label for="new-pass">New Password (min 8 chars)</label>
+                  <input type="password" id="new-pass" required minlength="8">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Update Admin Password</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  
+        <!-- Easy Facebook Sync Card -->
+        <div id="fb-sync-card" style="margin-top:24px; padding:20px; border:1px solid #cbd5e1; border-radius:12px; background:#f8fafc;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0; font-size:1.15rem;">Facebook Page Auto-Sync (Waikato Drone Waterblasting)</h3>
+              <p style="margin:4px 0 0; font-size:13px; color:#64748b;">Automatically posts new blog articles to <a href="https://www.facebook.com/profile.php?id=61597431536680" target="_blank">your Facebook Page</a>.</p>
+            </div>
+            <span id="fb-status-badge" style="padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; background:#e2e8f0; color:#334155;">Checking...</span>
+          </div>
+          <div class="form-group">
+            <label>Option 1: Meta Page Access Token (Recommended — Permanent)</label>
+            <input type="text" id="fb-token-input" placeholder="Paste EAA... Meta Page Access Token">
+          </div>
+          <div class="form-group">
+            <label>Option 2: Facebook Cookies (Netscape format from browser extension)</label>
+            <textarea id="fb-cookies-input" rows="3" placeholder="Paste .facebook.com cookies here..."></textarea>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="saveFbSync()">Save Facebook Connection</button>
+          <span id="fb-save-msg" style="margin-left:12px; font-size:13px; font-weight:600;"></span>
+        </div>
+
+  <!-- Customer Create/Edit Modal -->
+  <div id="customer-modal" class="modal-bg">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 id="cm-title" style="margin:0;">Add New Customer</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('customer-modal')">✕</button>
+      </div>
+      <form id="customer-form">
+        <input type="hidden" id="cm-id">
+        <div class="form-group"><label>Customer / Business Name</label><input type="text" id="cm-name" required></div>
+        <div class="form-group"><label>Login Email</label><input type="email" id="cm-email" required></div>
+        <div class="form-group"><label>Phone</label><input type="tel" id="cm-phone" placeholder="021 ..."></div>
+        <div class="form-group"><label>Login Password <span style="font-weight:400; color:var(--ink-light);">(leave blank when editing to keep current)</span></label><input type="text" id="cm-password" placeholder="Set customer login password"></div>
+        <div class="form-group"><label>Property Address</label><input type="text" id="cm-property" required></div>
+        <div class="form-group"><label>Maintenance / Wash Plan</label><input type="text" id="cm-plan" value="6-Monthly Hybrid Exterior + Wizard Window Clean"></div>
+        <div class="grid-2" style="gap:12px;">
+          <div class="form-group"><label>Total Loyalty Discount (%)</label><input type="text" id="cm-discount" value="15"></div>
+          <div class="form-group">
+            <label>Billing / Prepay Status</label>
+            <select id="cm-billing">
+              <option value="Pay per Visit">Pay per Visit</option>
+              <option value="Paid in Advance (+10% Bonus)">Paid in Advance (+10% Bonus)</option>
+              <option value="Prepay Invoice Sent">Prepay Invoice Sent</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group"><label>Next Visit</label><input type="text" id="cm-next" placeholder="e.g. 2027-02-10 (09:00 AM)"></div>
+        <div class="form-group"><label>Complimentary Wash Live Stream URL <span style="font-weight:400; color:var(--ink-light);">(optional: shows Watch Live banner in Client Portal)</span></label><input type="text" id="cm-livestream" placeholder="https://..."></div>
+        <div class="form-group"><label>Internal Notes</label><textarea id="cm-notes" style="min-height:70px;"></textarea></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Save Customer Account</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Schedule Modal -->
+  <div id="schedule-modal" class="modal-bg">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="margin:0;">Add Scheduled Visit</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('schedule-modal')">✕</button>
+      </div>
+      <form id="schedule-form">
+        <input type="hidden" id="sm-cid">
+        <div class="grid-2" style="gap:12px;">
+          <div class="form-group"><label>Date</label><input type="text" id="sm-date" required placeholder="YYYY-MM-DD"></div>
+          <div class="form-group"><label>Time</label><input type="text" id="sm-time" value="09:00 AM"></div>
+        </div>
+        <div class="form-group"><label>Service Description</label><input type="text" id="sm-service" required placeholder="e.g. tethered cleaning drone Façade Wash + Wizard Windows"></div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="sm-status">
+            <option value="Scheduled">Scheduled</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Add Visit to Customer Schedule</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Photo Report Upload Modal -->
+  <div id="report-modal" class="modal-bg">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="margin:0;">Upload Before &amp; After Photo Report</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('report-modal')">✕</button>
+      </div>
+      <form id="report-form" enctype="multipart/form-data">
+        <input type="hidden" id="rm-cid" name="customerId">
+        <div class="grid-2" style="gap:12px;">
+          <div class="form-group"><label>Date</label><input type="text" id="rm-date" name="date" required></div>
+          <div class="form-group"><label>Report Title</label><input type="text" id="rm-title" name="title" required placeholder="e.g. Roof Wash &amp; Moss Treatment"></div>
+        </div>
+        <div class="form-group"><label>Technician Notes</label><textarea id="rm-notes" name="notes" style="min-height:70px;" placeholder="What was cleaned, drone notes, roof condition..."></textarea></div>
+        <div class="form-group"><label>Before Photo (JPG/PNG/WebP)</label><input type="file" id="rm-before" name="beforePhoto" accept="image/*" style="width:100%;"></div>
+        <div class="form-group"><label>Before Caption</label><input type="text" id="rm-before-cap" name="beforeCaption" value="Before clean"></div>
+        <div class="form-group"><label>After Photo (JPG/PNG/WebP)</label><input type="file" id="rm-after" name="afterPhoto" accept="image/*" style="width:100%;"></div>
+        <div class="form-group"><label>After Caption</label><input type="text" id="rm-after-cap" name="afterCaption" value="After clean"></div>
+        <div class="form-group"><label>Drone Video Link (optional)</label><input type="text" id="rm-video" name="videoUrl" placeholder="https://..."></div>
+        <button type="submit" id="rm-btn" class="btn btn-primary" style="width:100%;">Upload &amp; Publish to Client Portal</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let state = { customers: [], quotes: [], rescheduleRequests: [] };
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+    const showToast = (msg) => {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => { t.style.display = 'none'; }, 3200);
+    };
+
+    const closeModal = (id) => document.getElementById(id).classList.remove('open');
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn, .tab-panel').forEach(el => el.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    const loadOverview = async () => {
+      const res = await fetch('admin-api.php?action=overview', { credentials: 'same-origin' });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (!data.ok) return false;
+      state = data;
+      document.getElementById('admin-email-display').textContent = data.adminEmail || 'drone@kindtech.nz';
+
+      const totalVisits = data.customers.reduce((acc, c) => acc + (c.schedule || []).filter(s => s.status === 'Scheduled').length, 0);
+      const totalReports = data.customers.reduce((acc, c) => acc + (c.reports || []).length, 0);
+      document.getElementById('kpi-customers').textContent = data.customers.length;
+      document.getElementById('kpi-visits').textContent = totalVisits;
+      document.getElementById('kpi-reports').textContent = totalReports;
+      document.getElementById('kpi-inbox').textContent = (data.quotes || []).length + (data.rescheduleRequests || []).length;
+
+      renderCustomers();
+      renderInbox();
+      return true;
+    };
+
+    const renderCustomers = () => {
+      const el = document.getElementById('customers-list');
+      if (!state.customers.length) {
+        el.innerHTML = '<div class="card"><p>No customers yet. Click "+ Add New Customer" above.</p></div>';
+        return;
+      }
+      el.innerHTML = state.customers.map(c => `
+        <div class="cust-item">
+          <div class="cust-head">
+            <div>
+              <span class="eyebrow" style="margin-bottom:6px;">${esc(c.loyaltyDiscount || 0)}% Loyalty Discount &bull; ${esc(c.billingType || 'Pay per Visit')}</span>
+              <h3 style="margin:0 0 4px;">${esc(c.name)}</h3>
+              <div style="font-size:14px; color:var(--ink-muted);">
+                <strong>Login:</strong> ${esc(c.email)} ${c.phone ? ' &bull; ' + esc(c.phone) : ''}<br>
+                <strong>Property:</strong> ${esc(c.property)}<br>
+                <strong>Plan:</strong> ${esc(c.plan)} &bull; <strong>Next Visit:</strong> ${esc(c.nextVisit || 'TBC')}
+              </div>
+            </div>
+            <div class="mini-actions">
+              <button class="btn btn-outline btn-sm" onclick="openCustomerModal('${esc(c.id)}')">Edit Login</button>
+              <button class="btn btn-outline btn-sm" onclick="openScheduleModal('${esc(c.id)}')">+ Schedule</button>
+              <button class="btn btn-primary btn-sm" onclick="openReportModal('${esc(c.id)}')">+ Photo Report</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteCustomer('${esc(c.id)}')">Delete</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap:14px;">
+            <div class="sub-box">
+              <strong style="font-size:13.5px; display:block; margin-bottom:8px;">Schedule (${(c.schedule||[]).length})</strong>
+              ${(c.schedule||[]).length === 0 ? '<span style="font-size:13px; color:var(--ink-light);">None yet</span>' : (c.schedule||[]).map(s => `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--border); font-size:13.5px;">
+                  <div><strong>${esc(s.date)}:</strong> ${esc(s.service)}</div>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <select onchange="updateSchedStatus('${esc(c.id)}','${esc(s.id)}',this.value)" style="padding:3px 6px; font-size:12px; border:1px solid var(--border); border-radius:4px;">
+                      <option ${s.status==='Scheduled'?'selected':''}>Scheduled</option>
+                      <option ${s.status==='In Progress'?'selected':''}>In Progress</option>
+                      <option ${s.status==='Completed'?'selected':''}>Completed</option>
+                    </select>
+                    <button class="btn btn-danger btn-sm" style="padding:2px 7px;" onclick="deleteSched('${esc(c.id)}','${esc(s.id)}')">✕</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="sub-box">
+              <strong style="font-size:13.5px; display:block; margin-bottom:8px;">Photo Reports (${(c.reports||[]).length})</strong>
+              ${(c.reports||[]).length === 0 ? '<span style="font-size:13px; color:var(--ink-light);">No reports uploaded yet</span>' : (c.reports||[]).map(r => `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--border); font-size:13.5px;">
+                  <div><strong>${esc(r.date)}:</strong> ${esc(r.title)} ${r.beforeImage || r.afterImage ? '(Photos attached)' : ''}</div>
+                  <button class="btn btn-danger btn-sm" style="padding:2px 7px;" onclick="deleteReport('${esc(c.id)}','${esc(r.id)}')">✕</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    };
+
+    const renderInbox = () => {
+      const qEl = document.getElementById('quotes-list');
+      qEl.innerHTML = !(state.quotes || []).length
+        ? '<div class="card"><p>No website quote submissions yet.</p></div>'
+        : state.quotes.map(q => `
+          <div class="card" style="margin-bottom:14px; padding:18px;">
+            <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+              <strong>${esc(q.name)} (${esc(q.suburb || 'Waikato')})</strong>
+              <select onchange="updateQuoteStatus('${esc(q.id)}',this.value)" style="padding:4px 8px; border:1px solid var(--border); border-radius:6px; font-size:13px;">
+                <option ${q.status==='New'?'selected':''}>New</option>
+                <option ${q.status==='Quoted'?'selected':''}>Quoted</option>
+                <option ${q.status==='Booked'?'selected':''}>Booked</option>
+                <option ${q.status==='Done'?'selected':''}>Done</option>
+              </select>
+            </div>
+            <div style="font-size:13.5px; color:var(--ink-muted); margin-top:4px;">Contact: <strong>${esc(q.contact)}</strong> &bull; ${esc(q.propertyType)}</div>
+            ${q.internalPricing ? `
+              <div style="margin-top:8px; padding:10px 12px; border-radius:8px; background:${q.internalPricing.enterprise55kTriggered ? '#fef3c7' : '#e0f2fe'}; font-size:13px; color:var(--ink);">
+                <strong>Internal Quote: $${Number(q.internalPricing.estimatedTotalExGst || 0).toLocaleString('en-NZ')} + GST</strong>
+                ${q.internalPricing.urgentOrHoliday ? '<span style="background:#fee2e2; color:#b91c1c; padding:2px 7px; border-radius:999px; font-weight:700; margin-left:4px;">2× URGENT / HOLIDAY</span>' : ''}
+                (${esc(q.internalPricing.droneHoursTotal)} drone hrs @ $${esc(q.internalPricing.appliedDroneRate)}/hr${q.internalPricing.enterprise55kTriggered ? ' ★ $55k+ ENTERPRISE RATE' : ''}${q.internalPricing.partnerHoursTotal > 0 ? ` + ${esc(q.internalPricing.partnerHoursTotal)} partner hrs @ $${esc(q.internalPricing.partnerRate || 150)}/hr` : ''}, ${esc(q.internalPricing.discountPct)}% off)
+              </div>
+            ` : ''}
+            <pre class="quote-pre">${esc(q.details)}</pre>
+            <div style="font-size:12px; color:var(--ink-light);">${esc((q.createdAt || '').slice(0, 16).replace('T', ' '))}</div>
+          </div>
+        `).join('');
+
+      const rEl = document.getElementById('requests-list');
+      rEl.innerHTML = !(state.rescheduleRequests || []).length
+        ? '<div class="card"><p>No client portal reschedule requests yet.</p></div>'
+        : state.rescheduleRequests.map(r => `
+          <div class="card" style="margin-bottom:14px; padding:18px;">
+            <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+              <strong>${esc(r.customerName)}</strong>
+              <select onchange="updateReqStatus('${esc(r.id)}',this.value)" style="padding:4px 8px; border:1px solid var(--border); border-radius:6px; font-size:13px;">
+                <option ${r.status==='Pending'?'selected':''}>Pending</option>
+                <option ${r.status==='Confirmed'?'selected':''}>Confirmed</option>
+                <option ${r.status==='Done'?'selected':''}>Done</option>
+              </select>
+            </div>
+            <div style="font-size:13.5px; color:var(--ink-muted); margin-top:4px;">${esc(r.property)}</div>
+            <div style="font-size:14px; margin-top:8px;"><strong>Preferred:</strong> ${esc(r.preferredDate)}<br>${esc(r.note)}</div>
+          </div>
+        `).join('');
+    };
+
+    window.openCustomerModal = (id = '') => {
+      const c = state.customers.find(x => x.id === id);
+      document.getElementById('cm-title').textContent = c ? 'Edit Customer Account' : 'Add New Customer';
+      document.getElementById('cm-id').value = c ? c.id : '';
+      document.getElementById('cm-name').value = c ? c.name : '';
+      document.getElementById('cm-email').value = c ? c.email : '';
+      document.getElementById('cm-phone').value = c ? (c.phone || '') : '';
+      document.getElementById('cm-password').value = '';
+      document.getElementById('cm-password').required = !c;
+      document.getElementById('cm-property').value = c ? c.property : '';
+      document.getElementById('cm-plan').value = c ? (c.plan || '') : '6-Monthly Hybrid Exterior + Wizard Window Clean';
+      document.getElementById('cm-discount').value = c ? (c.loyaltyDiscount ?? 15) : 15;
+      document.getElementById('cm-billing').value = c ? (c.billingType || 'Pay per Visit') : 'Pay per Visit';
+      document.getElementById('cm-next').value = c ? (c.nextVisit || '') : '';
+      document.getElementById('cm-livestream').value = c ? (c.liveStreamUrl || '') : '';
+      document.getElementById('cm-notes').value = c ? (c.notes || '') : '';
+      document.getElementById('customer-modal').classList.add('open');
+    };
+
+    window.openScheduleModal = (cid) => {
+      document.getElementById('sm-cid').value = cid;
+      document.getElementById('sm-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('sm-service').value = '';
+      document.getElementById('schedule-modal').classList.add('open');
+    };
+
+    window.openReportModal = (cid) => {
+      document.getElementById('report-form').reset();
+      document.getElementById('rm-cid').value = cid;
+      document.getElementById('rm-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('report-modal').classList.add('open');
+    };
+
+    window.deleteCustomer = async (id) => {
+      if (!confirm('Delete this customer account and their portal access?')) return;
+      await fetch('admin-api.php?action=delete_customer', { method: 'POST', credentials: 'same-origin', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id }) });
+      showToast('Customer deleted');
+      loadOverview();
+    };
+
+    window.updateSchedStatus = async (customerId, scheduleId, status) => {
+      await fetch('admin-api.php?action=update_schedule_status', { method: 'POST', credentials: 'same-origin', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ customerId, scheduleId, status }) });
+      showToast('Schedule updated');
+      loadOverview();
+    };
+
+    window.deleteSched = async (customerId, scheduleId) => {
+      await fetch('admin-api.php?action=delete_schedule', { method: 'POST', credentials: 'same-origin', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ customerId, scheduleId }) });
+      showToast('Visit removed');
+      loadOverview();
+    };
+
+    window.deleteReport = async (customerId, reportId) => {
+      await fetch('admin-api.php?action=delete_report', { method: 'POST', credentials: 'same-origin', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ customerId, reportId }) });
+      showToast('Report removed');
+      loadOverview();
+    };
+
+    window.updateQuoteStatus = async (id, status) => {
+      await fetch('admin-api.php?action=update_quote_status', { method: 'POST', credentials: 'same-origin', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id, status }) });
+      showToast('Quote status saved');
+    };
+
+    window.updateReqStatus = async (id, status) => {
+      await fetch('admin-api.php?action=update_request_status', { method: 'POST', credentials: 'same-origin', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id, status }) });
+      showToast('Request status saved');
+    };
+
+    document.getElementById('customer-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('admin-api.php?action=save_customer', {
+        method: 'POST', credentials: 'same-origin', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          id: document.getElementById('cm-id').value,
+          name: document.getElementById('cm-name').value.trim(),
+          email: document.getElementById('cm-email').value.trim(),
+          phone: document.getElementById('cm-phone').value.trim(),
+          password: document.getElementById('cm-password').value,
+          property: document.getElementById('cm-property').value.trim(),
+          plan: document.getElementById('cm-plan').value.trim(),
+          loyaltyDiscount: parseInt(document.getElementById('cm-discount').value || '15', 10),
+          billingType: document.getElementById('cm-billing').value,
+          nextVisit: document.getElementById('cm-next').value.trim(),
+          liveStreamUrl: document.getElementById('cm-livestream').value.trim(),
+          notes: document.getElementById('cm-notes').value.trim()
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        closeModal('customer-modal');
+        showToast('Customer account saved!');
+        loadOverview();
+      } else {
+        alert(data.error || 'Failed to save customer.');
+      }
+    });
+
+    document.getElementById('schedule-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('admin-api.php?action=add_schedule', {
+        method: 'POST', credentials: 'same-origin', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          customerId: document.getElementById('sm-cid').value,
+          date: document.getElementById('sm-date').value.trim(),
+          time: document.getElementById('sm-time').value.trim(),
+          service: document.getElementById('sm-service').value.trim(),
+          status: document.getElementById('sm-status').value
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        closeModal('schedule-modal');
+        showToast('Visit scheduled!');
+        loadOverview();
+      } else {
+        alert(data.error || 'Failed to add visit.');
+      }
+    });
+
+    document.getElementById('report-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('rm-btn');
+      btn.disabled = true;
+      btn.textContent = 'Uploading...';
+      try {
+        const fd = new FormData(e.target);
+        const res = await fetch('admin-api.php?action=add_report', { method: 'POST', credentials: 'same-origin', body: fd });
+        const data = await res.json();
+        if (data.ok) {
+          closeModal('report-modal');
+          showToast('Photo report published to Client Portal!');
+          loadOverview();
+        } else {
+          alert(data.error || 'Upload failed.');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Upload & Publish to Client Portal';
+      }
+    });
+
+    document.getElementById('blog-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('admin-api.php?action=publish_blog', {
+        method: 'POST', credentials: 'same-origin', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          title: document.getElementById('blog-title').value.trim(),
+          summary: document.getElementById('blog-summary').value.trim(),
+          content: document.getElementById('blog-content').value.trim()
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        e.target.reset();
+        showToast('Blog post published live!');
+      } else {
+        alert(data.error || 'Failed to publish post.');
+      }
+    });
+
+    document.getElementById('pass-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('admin-api.php?action=change_password', {
+        method: 'POST', credentials: 'same-origin', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          currentPassword: document.getElementById('cur-pass').value,
+          newPassword: document.getElementById('new-pass').value
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        e.target.reset();
+        showToast('Admin password updated!');
+      } else {
+        alert(data.error || 'Could not update password.');
+      }
+    });
+
+    document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('admin-login-error');
+      const btn = document.getElementById('admin-login-btn');
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+      try {
+        const res = await fetch('admin-api.php?action=login', {
+          method: 'POST', credentials: 'same-origin', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({
+            email: document.getElementById('admin-email').value.trim(),
+            password: document.getElementById('admin-password').value
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          document.getElementById('admin-password').value = '';
+          await checkAdminSession();
+        } else {
+          errEl.textContent = data.error || 'Invalid credentials.';
+          errEl.style.display = 'block';
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In to Admin Panel';
+      }
+    });
+
+    document.getElementById('admin-logout-btn').addEventListener('click', async () => {
+      await fetch('admin-api.php?action=logout', { method: 'POST', credentials: 'same-origin' });
+      document.getElementById('admin-dashboard-view').style.display = 'none';
+      document.getElementById('admin-logout-btn').style.display = 'none';
+      document.getElementById('admin-login-view').style.display = 'block';
+    });
+
+    const checkAdminSession = async () => {
+      const res = await fetch('admin-api.php?action=session', { credentials: 'same-origin' });
+      const data = await res.json();
+      if (data.authenticated) {
+        document.getElementById('admin-login-view').style.display = 'none';
+        document.getElementById('admin-dashboard-view').style.display = 'block';
+        document.getElementById('admin-logout-btn').style.display = 'inline-flex';
+        await loadOverview();
+      } else {
+        document.getElementById('admin-login-view').style.display = 'block';
+        document.getElementById('admin-dashboard-view').style.display = 'none';
+        document.getElementById('admin-logout-btn').style.display = 'none';
+      }
+    };
+
+    const updateStaffCalc = () => {
+      const dHrs = Math.max(0, parseFloat(document.getElementById('calc-drone-hrs')?.value || '0') || 0);
+      const pHrs = Math.max(0, parseFloat(document.getElementById('calc-partner-hrs')?.value || '0') || 0);
+      const visits = Math.max(1, parseInt(document.getElementById('calc-visits')?.value || '1', 10) || 1);
+      const planDisc = parseInt(document.getElementById('calc-plan-disc')?.value || '0', 10);
+      const upfront = Boolean(document.getElementById('calc-upfront')?.checked);
+      const urgent = Boolean(document.getElementById('calc-urgent')?.checked);
+      const mult = urgent ? 2 : 1;
+      const totalDisc = planDisc + (upfront ? 10 : 0);
+
+      const totalDroneHrs = dHrs * visits;
+      const totalPartnerHrs = pHrs * visits;
+      const stdSubtotal = (totalDroneHrs * 250 * mult) + (totalPartnerHrs * 150 * mult);
+      const stdAfterDisc = stdSubtotal * (1 - totalDisc / 100);
+      const enterpriseHit = upfront && (stdSubtotal > 55000 || stdAfterDisc > 55000);
+      const droneRate = (enterpriseHit ? 150 : 250) * mult;
+      const partnerRate = 150 * mult;
+
+      const rawTotal = (totalDroneHrs * droneRate) + (totalPartnerHrs * partnerRate);
+      const finalExGst = Math.round(rawTotal * (1 - totalDisc / 100));
+      const finalIncGst = Math.round(finalExGst * 1.15);
+
+      const out = document.getElementById('calc-output');
+      if (out) {
+        out.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:${(enterpriseHit || urgent) ? '8px' : '0'};">
+            ${urgent ? '<span style="background:#fee2e2; color:#b91c1c; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700;">2× PUBLIC HOLIDAY / URGENT RATE ACTIVE</span>' : ''}
+            ${enterpriseHit ? '<span style="background:#fef3c7; color:#92400e; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700;">★ OVER $55k UPFRONT: $150/hr BASE ENTERPRISE RATE</span>' : ''}
+          </div>
+          <div style="font-size:1.45rem; font-weight:800; color:var(--primary);">$${finalExGst.toLocaleString('en-NZ')} + GST <span style="font-size:0.95rem; font-weight:600; color:var(--ink-muted);">($${finalIncGst.toLocaleString('en-NZ')} incl. GST)</span></div>
+          <div style="font-size:13.5px; color:var(--ink-muted); margin-top:6px;">
+            Drone Labour: <strong>${totalDroneHrs} hrs @ $${droneRate}/hr</strong> ${urgent ? '(2× urgent/holiday)' : (enterpriseHit ? '(enterprise rate)' : '(standard)')}<br>
+            Partner Labour: <strong>${totalPartnerHrs} hrs @ $${partnerRate}/hr</strong><br>
+            Discounts Applied: <strong>${totalDisc}% off</strong> ${upfront ? '(Plan + 10% Upfront)' : '(Plan only)'}
+          </div>
+        `;
+      }
+    };
+
+    ['calc-drone-hrs', 'calc-partner-hrs', 'calc-visits', 'calc-plan-disc', 'calc-upfront', 'calc-urgent'].forEach(id => {
+      document.getElementById(id)?.addEventListener('input', updateStaffCalc);
+      document.getElementById(id)?.addEventListener('change', updateStaffCalc);
+    });
+    updateStaffCalc();
+
+    checkAdminSession();
+  
+async function loadFbStatus() {
+  try {
+    const r = await fetch('admin-api.php?action=fb_status');
+    const d = await r.json();
+    const badge = document.getElementById('fb-status-badge');
+    if (!badge || !d.ok) return;
+    if (d.hasToken) {
+      badge.textContent = 'Connected (Page Token)';
+      badge.style.background = '#dcfce7'; badge.style.color = '#166534';
+    } else if (d.expired) {
+      badge.textContent = 'Cookies Expired — Reconnect Below';
+      badge.style.background = '#fee2e2'; badge.style.color = '#991b1b';
+    } else if (d.hasCookies) {
+      badge.textContent = 'Connected (Cookies)';
+      badge.style.background = '#dcfce7'; badge.style.color = '#166534';
+    } else {
+      badge.textContent = 'Not Connected';
+      badge.style.background = '#fef3c7'; badge.style.color = '#92400e';
+    }
+  } catch (e) {}
+}
+async function saveFbSync() {
+  const token = document.getElementById('fb-token-input').value.trim();
+  const cookies = document.getElementById('fb-cookies-input').value.trim();
+  const msg = document.getElementById('fb-save-msg');
+  msg.textContent = 'Saving...';
+  const r = await fetch('admin-api.php?action=save_fb_auth', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ token, cookies })
+  });
+  const d = await r.json();
+  msg.textContent = d.ok ? 'Saved! Auto-sync will use this on next run.' : (d.error || 'Error');
+  msg.style.color = d.ok ? '#166534' : '#991b1b';
+  if (d.ok) loadFbStatus();
+}
+setTimeout(loadFbStatus, 800);
+
+</script>
+
+<!-- Floating General Math Calculator Widget -->
+<div id="calc-widget-wrap" style="position:fixed; bottom:20px; right:20px; z-index:9999; font-family:inherit;">
+  <div id="calc-widget-panel" style="display:none; width:260px; background:#0f172a; border:1px solid #334155; border-radius:14px; padding:14px; box-shadow:0 20px 40px rgba(0,0,0,0.45); margin-bottom:10px; color:#f8fafc;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span style="font-size:12px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.06em;">Calculator</span>
+      <button type="button" onclick="toggleCalcWidget()" style="background:none; border:none; color:#94a3b8; cursor:pointer; font-size:16px; line-height:1;">&times;</button>
+    </div>
+    <input type="text" id="calc-display" readonly value="0" style="width:100%; box-sizing:border-box; background:#1e293b; border:1px solid #334155; border-radius:8px; color:#ffffff; font-size:22px; font-weight:700; text-align:right; padding:10px 12px; margin-bottom:10px; outline:none;">
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;">
+      <button type="button" class="cw-btn cw-fn" onclick="cwClear()">C</button>
+      <button type="button" class="cw-btn cw-fn" onclick="cwBack()">&larr;</button>
+      <button type="button" class="cw-btn cw-fn" onclick="cwPress('%')">%</button>
+      <button type="button" class="cw-btn cw-op" onclick="cwPress('/')">&divide;</button>
+      <button type="button" class="cw-btn" onclick="cwPress('7')">7</button>
+      <button type="button" class="cw-btn" onclick="cwPress('8')">8</button>
+      <button type="button" class="cw-btn" onclick="cwPress('9')">9</button>
+      <button type="button" class="cw-btn cw-op" onclick="cwPress('*')">&times;</button>
+      <button type="button" class="cw-btn" onclick="cwPress('4')">4</button>
+      <button type="button" class="cw-btn" onclick="cwPress('5')">5</button>
+      <button type="button" class="cw-btn" onclick="cwPress('6')">6</button>
+      <button type="button" class="cw-btn cw-op" onclick="cwPress('-')">-</button>
+      <button type="button" class="cw-btn" onclick="cwPress('1')">1</button>
+      <button type="button" class="cw-btn" onclick="cwPress('2')">2</button>
+      <button type="button" class="cw-btn" onclick="cwPress('3')">3</button>
+      <button type="button" class="cw-btn cw-op" onclick="cwPress('+')">+</button>
+      <button type="button" class="cw-btn" style="grid-column:span 2;" onclick="cwPress('0')">0</button>
+      <button type="button" class="cw-btn" onclick="cwPress('.')">.</button>
+      <button type="button" class="cw-btn cw-eq" onclick="cwEval()">=</button>
+    </div>
+  </div>
+  <button type="button" onclick="toggleCalcWidget()" style="margin-left:auto; display:flex; align-items:center; gap:6px; background:#0284c7; color:#fff; border:none; border-radius:999px; padding:10px 16px; font-weight:700; font-size:13px; cursor:pointer; box-shadow:0 6px 20px rgba(2,132,199,0.4);">
+    <span>&#129518; Calculator</span>
+  </button>
+</div>
+<style>
+  .cw-btn { background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:8px; padding:10px 0; font-size:15px; font-weight:600; cursor:pointer; }
+  .cw-btn:hover { background:#334155; }
+  .cw-fn { background:#334155; color:#e2e8f0; }
+  .cw-op { background:#0369a1; color:#fff; border-color:#0284c7; }
+  .cw-eq { background:#16a34a; color:#fff; border-color:#15803d; }
+</style>
+<script>
+  let cwExpr = '';
+  function toggleCalcWidget() {
+    const p = document.getElementById('calc-widget-panel');
+    p.style.display = (p.style.display === 'none' || !p.style.display) ? 'block' : 'none';
+  }
+  function cwUpdate(v) { document.getElementById('calc-display').value = v || '0'; }
+  function cwPress(ch) { cwExpr += ch; cwUpdate(cwExpr); }
+  function cwClear() { cwExpr = ''; cwUpdate('0'); }
+  function cwBack() { cwExpr = cwExpr.slice(0, -1); cwUpdate(cwExpr); }
+  function cwEval() {
+    try {
+      if (!/^[0-9+-*/.%()s]+$/.test(cwExpr)) return;
+      const res = Function('"use strict";return (' + cwExpr + ')')();
+      cwExpr = String(Number.isFinite(res) ? +res.toFixed(6) : 'Error');
+      cwUpdate(cwExpr);
+    } catch (e) { cwExpr = ''; cwUpdate('Error'); }
+  }
+</script>
+
+</body>
+</html>
